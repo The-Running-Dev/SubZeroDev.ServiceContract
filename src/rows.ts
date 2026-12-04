@@ -1,5 +1,5 @@
 /**
- * The authored row set for the pinned engine (`@the-running-dev/game-engine@0.15.0`, thirteen
+ * The authored row set for the pinned engine (`@the-running-dev/game-engine@0.16.0`, thirteen
  * `SessionStore` operations — the engine's own `09-clients.md` §4 "API Coverage Checklist").
  * `operation` and `mcpTool` are authored, not derived: nothing in `SessionStore`'s declaration
  * says `submitAction` is `choose`, and the naming here matches the table proven in
@@ -36,8 +36,13 @@
  * never touches the source (§7.4's B2).
  *
  * `invalid_fork_point` — the tenth `SessionStoreErrorCode`, added by the engine at `0.10.0` —
- * belongs to `branchSession` alone. It is the one code in the vocabulary raised by exactly one
- * operation.
+ * belongs to `branchSession` alone.
+ *
+ * `history_not_replayable` — the eleventh, added by the engine at `0.16.0` (its S170) — is
+ * `branchSession`'s too, among the thirteen operations here: the engine's §7.4 table raises it
+ * when an entry in the retained prefix is one the kind now refuses. Its other raiser,
+ * `captureSession`, is not a `SessionStore` operation and has no row. So two codes are now raised
+ * by exactly one operation, and it is the same one.
  *
  * `listCampaigns` carries no `reachableErrors` still, and that survived W98's rewrite of it
  * (§7.3) deliberately: the catalog degrades rather than fails — a missing or corrupt profile
@@ -170,6 +175,7 @@ export const AUTHORED_ROWS: readonly AuthoredRow[] = [
       code("unknown_session"),
       code("invalid_fork_point"),
       code("invalid_state"),
+      code("history_not_replayable"),
       code("unknown_campaign"),
     ],
   },
@@ -187,7 +193,11 @@ export const AUTHORED_ROWS: readonly AuthoredRow[] = [
  *  source session's actual `actionLog.length`, which is resource state the caller could not
  *  have validated against on its own. That is the distinction `malformed_payload` (`400`)
  *  already draws against `invalid_state` (`409`), and this code sits on the `invalid_state`
- *  side of it. */
+ *  side of it.
+ *  `history_not_replayable` maps to `409` too. The request is well-formed; what refuses it is the
+ *  source session's stored log, which this build can no longer regenerate — resource state, the
+ *  same side as `invalid_state`. It is not retryable, and it is not a `500`: the engine raises it
+ *  deliberately, before writing anything, so the caller can branch before the refused entry. */
 export const STATUS_MAPPING_ENTRIES = [
   { code: code("unknown_session"), status: 404 as const },
   { code: code("unknown_save"), status: 404 as const },
@@ -199,6 +209,7 @@ export const STATUS_MAPPING_ENTRIES = [
   { code: code("migration_failed"), status: 409 as const },
   { code: code("concurrent_modification"), status: 409 as const },
   { code: code("invalid_fork_point"), status: 409 as const },
+  { code: code("history_not_replayable"), status: 409 as const },
   { code: code("malformed_payload"), status: 400 as const },
   { code: code("unsupported_version"), status: 404 as const },
   { code: code("unknown_operation"), status: 404 as const },

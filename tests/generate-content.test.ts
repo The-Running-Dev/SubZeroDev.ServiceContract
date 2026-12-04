@@ -181,6 +181,77 @@ describe("S? — generateContent produces a ContentContractPackage from the real
     30_000,
   );
 
+  it(
+    "projects engine 0.16.0's story-graph shapes: branch nodes, result awaits, choice params and set_param, accepted and refused",
+    async () => {
+      const result = await generateContent(baseInput());
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      const ajv = new Ajv2020({ strict: false });
+      const validateCampaign = ajv.compile(
+        result.value.schemas.find((s) => (s.$id as string).endsWith("/campaign.json")),
+      );
+
+      const wager = { type: "int", min: 1, max: { var: "gold" } };
+      const choice = {
+        id: "bet",
+        labelKey: "x.bet",
+        params: { stake: wager },
+        effects: [{ op: "set_param", var: "stake", param: "stake" }],
+        goto: "wave",
+      };
+      const awaits = {
+        result: "wave",
+        values: { hp: { type: "int", min: 0, max: 100 }, won: { type: "bool" } },
+        effects: [{ op: "set_param", var: "hp", param: "hp" }],
+        goto: "after",
+      };
+      const branch = {
+        id: "after",
+        textKey: "x.after",
+        kind: "branch",
+        branches: [{ when: { field: "won", operator: "equals", value: true }, goto: "win" }],
+        otherwise: { goto: "loss" },
+      };
+      const nodes = {
+        start: { id: "start", textKey: "x.start", kind: "choice", choices: [choice] },
+        wave: { id: "wave", textKey: "x.wave", kind: "choice", choices: [], awaits },
+        after: branch,
+        win: { id: "win", textKey: "x.win", kind: "ending", endingId: "win", outcome: "win" },
+        loss: { id: "loss", textKey: "x.loss", kind: "ending", endingId: "loss", outcome: "loss" },
+      };
+      const campaign = {
+        formatVersion: 2,
+        catalog: { title: "T", description: "D", duration: "1h", contentNotice: "N", featured: false },
+        campaign: {
+          id: "x",
+          kindId: "story-graph",
+          version: "1.0.0",
+          titleKey: "x.title",
+          content: { descriptionKey: "x.desc", variables: {}, nodes, startNodeId: "start", achievements: [] },
+        },
+        strings: { "x.title": "X" },
+      };
+      const withNodes = (patch: Record<string, unknown>) => ({
+        ...campaign,
+        campaign: { ...campaign.campaign, content: { ...campaign.campaign.content, nodes: { ...nodes, ...patch } } },
+      });
+      expect(validateCampaign(campaign)).toBe(true);
+
+      // Each refusal is a shape the engine's own types rule out.
+      const refused = [
+        withNodes({ after: { ...branch, otherwise: undefined } }),
+        withNodes({ after: { ...branch, branches: [{ goto: "win" }] } }),
+        withNodes({ wave: { ...nodes.wave, awaits: { ...awaits, result: undefined } } }),
+        withNodes({ wave: { ...nodes.wave, awaits: { ...awaits, values: { hp: { type: "float" } } } } }),
+        withNodes({ start: { ...nodes.start, choices: [{ ...choice, params: { stake: { type: "int", min: 1 } } }] } }),
+        withNodes({ start: { ...nodes.start, choices: [{ ...choice, effects: [{ op: "set_param", var: "stake" }] }] } }),
+      ].map((document) => JSON.parse(JSON.stringify(document)));
+      expect(refused.map((document) => validateCampaign(document))).toEqual([false, false, false, false, false, false]);
+    },
+    30_000,
+  );
+
   it("writes content-contract.json and nothing on failure (mirrors S2.2 for the RPC contract)", async () => {
     const dir = mkdtempSync(join(tmpdir(), "content-contract-artifact-"));
     try {
