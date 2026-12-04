@@ -83,11 +83,12 @@ See [`01-contract-rules.md`](01-contract-rules.md). In short:
   to npm — S2's publish gate is proven against a local, ephemeral registry instead
   (`tests/publish.test.ts`). Publishing for real is a follow-up once #81 closes.
 - **No GitHub Packages access to the pinned engine.** The generator resolves
-  `@the-running-dev/game-engine@0.15.0` from a vendored tarball (`vendor/`) rather than
+  `@the-running-dev/game-engine@0.16.0` from a vendored tarball (`vendor/`) rather than
   `npm.pkg.github.com`, which needs a token this repository's CI does not yet have configured.
-  `0.15.0` *is* published, so the tarball is a CI-credential workaround only: it is `npm pack`
-  output from `SubZeroDev.GameEngine` at the `v0.15.0` tag, and its sha256 matches the archive
-  digest the release workflow verified before publishing. See `vendor/README.md`.
+  The tarball is the engine's `0.16.0` release candidate, vendored before publication because the
+  engine's release workflow checks this repository against that exact archive before it publishes:
+  `npm pack` output from `SubZeroDev.GameEngine` at commit `68b8acb`, with the sha256 its
+  validation run recorded. See `vendor/README.md`.
 - **`SubZeroDev.GameEngine`'s own `09-clients.md`** still links the old `SubZeroDev.Platform`
   location — that repository had unrelated uncommitted work in progress when S2 landed, so its
   link update is a deliberate follow-up rather than bundled here.

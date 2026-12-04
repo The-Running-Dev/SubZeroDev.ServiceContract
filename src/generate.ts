@@ -27,6 +27,7 @@ const KNOWN_ENGINE_ERROR_CODES = [
   "migration_failed",
   "concurrent_modification",
   "invalid_fork_point",
+  "history_not_replayable",
 ] as const;
 
 const TRANSPORT_ERROR_CODES = [

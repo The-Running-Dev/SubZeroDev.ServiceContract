@@ -11,7 +11,8 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { generate, isFullyClosed, reachesEnvelope } from "../src/generate.js";
-import { resolveEngine, EngineResolutionError } from "../src/engine-introspect.js";
+import { resolveEngine, resolveEngineTypes, EngineResolutionError } from "../src/engine-introspect.js";
+import { Project, SyntaxKind } from "ts-morph";
 import { closeSchema } from "../src/schema-close.js";
 import { AUTHORED_ROWS, STATUS_MAPPING_ENTRIES } from "../src/rows.js";
 import { writeContractArtifact, snapshotDir } from "../src/build-artifact.js";
@@ -317,7 +318,7 @@ describe("S2.8 — one schema dialect, and ajv enforces the closed-schema gate f
 });
 
 describe("Platform G2 S2.1/S2.2 — the widened status mapping (concurrent_modification, session_expired, save_expired, invalid_fork_point)", () => {
-  it("emits a status mapping with ten EngineErrorCode entries and six TransportErrorCode entries", async () => {
+  it("emits a status mapping with eleven EngineErrorCode entries and six TransportErrorCode entries", async () => {
     const result = await generate(baseInput());
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -332,6 +333,7 @@ describe("Platform G2 S2.1/S2.2 — the widened status mapping (concurrent_modif
       "migration_failed",
       "concurrent_modification",
       "invalid_fork_point",
+      "history_not_replayable",
     ];
     const transportCodes = [
       "malformed_payload",
@@ -526,6 +528,61 @@ describe("S2.10 — the generator is deterministic", () => {
     expect(second.ok).toBe(true);
     if (!first.ok || !second.ok) return;
     expect(JSON.stringify(first.value)).toBe(JSON.stringify(second.value));
+  });
+});
+
+describe("engine 0.16.0 — history_not_replayable, the eleventh SessionStoreErrorCode", () => {
+  /** The members of the resolved engine's own `SessionStoreErrorCode` union, read from its
+   *  declaration rather than listed here. `KNOWN_ENGINE_ERROR_CODES` is authored, so an engine
+   *  that adds a code to the union and to no list here would otherwise generate cleanly — which
+   *  is exactly what happened at 0.16.0 until this test existed. */
+  function engineErrorCodeUnion(): string[] {
+    const [resolved] = resolveEngineTypes(process.cwd(), ["SessionStoreErrorCode"]).types;
+    const project = new Project({ compilerOptions: { strict: true, skipLibCheck: true } });
+    const alias = project.addSourceFileAtPath(resolved!.declarationFilePath).getTypeAliasOrThrow("SessionStoreErrorCode");
+    return alias
+      .getTypeNodeOrThrow()
+      .getDescendantsOfKind(SyntaxKind.StringLiteral)
+      .map((literal) => literal.getLiteralValue())
+      .sort();
+  }
+
+  it("the status mapping covers every member of the engine's SessionStoreErrorCode union", async () => {
+    const union = engineErrorCodeUnion();
+    expect(union).toContain("history_not_replayable");
+    expect(union).toHaveLength(11);
+    const result = await generate(baseInput());
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const mapped = new Set(result.value.statusMapping.entries.map((e) => e.code as string));
+    expect(union.filter((code) => !mapped.has(code))).toEqual([]);
+  });
+
+  it("maps history_not_replayable to 409, and deleting its entry fails the coverage gate by name", async () => {
+    const result = await generate(baseInput());
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const byCode = new Map(result.value.statusMapping.entries.map((e) => [e.code as string, e.status]));
+    expect(byCode.get("history_not_replayable")).toBe(409);
+
+    const entries = STATUS_MAPPING_ENTRIES.filter((e) => e.code !== "history_not_replayable");
+    const uncovered = await generate(baseInput({ statusMapping: { entries } }));
+    expect(uncovered.ok).toBe(false);
+    if (uncovered.ok) return;
+    expect(uncovered.error.code).toBe("ErrorCodeUncovered");
+    if (uncovered.error.code === "ErrorCodeUncovered") {
+      expect(uncovered.error.wireErrorCode).toBe("history_not_replayable");
+    }
+  });
+
+  it("history_not_replayable is reachable on branch-session and on nothing else", async () => {
+    const result = await generate(baseInput());
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const raisers = result.value.operations
+      .filter((r) => (r.reachableErrors as string[]).includes("history_not_replayable"))
+      .map((r) => r.operation as string);
+    expect(raisers).toEqual(["branch-session"]);
   });
 });
 
