@@ -75,6 +75,31 @@ See [`01-contract-rules.md`](01-contract-rules.md). In short:
 3. **JSON over HTTP is the first wire**, with schemas published at version-pathed URLs.
 4. **Semantic versioning**, so a 2.0 schema cannot overwrite a pinned 1.0 reference.
 
+## Validating a campaign file
+
+The content contract's two schemas are committed as standalone files, so an author's editor can
+validate a campaign or manifest without this package:
+
+- [`schemas/content-contract/v2/campaign.json`](schemas/content-contract/v2/campaign.json)
+- [`schemas/content-contract/v2/manifest.json`](schemas/content-contract/v2/manifest.json)
+
+Each file's path is its `$id` under `https://contracts.subzerodev.dev/`, and its `$comment` names
+the engine version it was generated from. They are JSON Schema draft 2020-12; with `ajv`, use the
+`ajv/dist/2020` entry point. Point `$schema` at the raw file, pinned by commit:
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/The-Running-Dev/SubZeroDev.ServiceContract/<commit>/schemas/content-contract/v2/campaign.json"
+}
+```
+
+They are build output, never edited by hand. After an engine bump, run `npm run build`, then
+`npm run schemas`, and commit what changed: `tests/standalone-schemas.test.ts` fails while a
+committed copy differs from the build. `npm run schemas` is deliberately not part of the build,
+because CI builds before it tests and would otherwise pass the drift test against a file it had
+just rewritten. The installed package exports the same files at
+`@subzerodev/service-contract/schemas/content-contract/v2/campaign.json`.
+
 ## What is not here yet
 
 - **No real npm publish.** `@subzerodev/service-contract`'s name is fixed (`design/90-decisions.md`
@@ -95,7 +120,8 @@ See [`01-contract-rules.md`](01-contract-rules.md). In short:
 - **`contracts.subzerodev.dev` does not resolve.** Every `$id` in both contracts is an
   identifier, not a fetchable URL, for the same reason the npm publish above is not real yet.
   Neither this file nor any code here should be read as claiming those schemas are actually
-  served at those addresses.
+  served at those addresses. The content schemas can be fetched from this repository instead:
+  see [Validating a campaign file](#validating-a-campaign-file).
 - **CI builds and tests, but does not publish.** `.github/workflows/verify.yml` runs
   `typecheck`, `build` and `test` — every gate in both contracts, the ten `SessionStore`
   invariants and the eleven content-document ones — and packs the tarball on pull requests and

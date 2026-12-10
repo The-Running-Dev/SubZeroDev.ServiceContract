@@ -27,8 +27,26 @@ function isRecord(value: unknown): value is JsonRecord {
 
 const SHARED_DEFINITION_NAMES = new Set(["JsonValue"]);
 
+/**
+ * `ts-json-schema-generator` names an anonymous type `structure-<file>-<pos>-<end>-…`, one
+ * triple per enclosing node, where `<file>` hashes the source file's path. Each kind is
+ * projected from a synthetic file in a fresh `mkdtemp` workspace (`schema-gen.ts`), so that
+ * hash differs on every run and so did the definition names, which left the content contract
+ * different on every build. The positions are offsets into that synthetic source, which is
+ * fixed, so keeping them and dropping the hash names the same type the same way every time.
+ * A name that is not whole triples is left as it is.
+ */
+export function withoutPathHashes(name: string): string {
+  return name.replace(/structure((?:-\d+)+)/g, (match: string, ids: string) => {
+    const parts = ids.slice(1).split("-");
+    if (parts.length % 3 !== 0) return match;
+    const positions = parts.filter((_, index) => index % 3 !== 0);
+    return `structure-${positions.join("-")}`;
+  });
+}
+
 function namespacedName(prefix: string, name: string): string {
-  return SHARED_DEFINITION_NAMES.has(name) ? name : `${prefix}__${name}`;
+  return SHARED_DEFINITION_NAMES.has(name) ? name : `${prefix}__${withoutPathHashes(name)}`;
 }
 
 /**
@@ -79,8 +97,14 @@ export function mergeKindSchemas(perKind: readonly ClosedKindSchema[]): MergedKi
     const rename = (name: string): string => namespacedName(prefix, name);
 
     const { definitions: rawDefinitions, ...root } = closed;
+    const renamedFrom = new Map<string, string>();
     for (const [name, def] of Object.entries((rawDefinitions ?? {}) as JsonRecord)) {
       const renamed = rename(name);
+      const earlier = renamedFrom.get(renamed);
+      if (earlier !== undefined && earlier !== name) {
+        throw new Error(`${kindId}: definitions ${JSON.stringify(earlier)} and ${JSON.stringify(name)} both rename to ${JSON.stringify(renamed)}`);
+      }
+      renamedFrom.set(renamed, name);
       if (!(renamed in definitions)) {
         definitions[renamed] = rewriteRefs(def, rename) as JsonRecord;
       }
