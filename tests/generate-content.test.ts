@@ -11,7 +11,7 @@ import { generateContent } from "../src/generate-content.js";
 import { resolveEngine } from "../src/engine-introspect.js";
 import { AUTHORED_DOCUMENT_ROWS, KNOWN_KIND_IDS } from "../src/documents.js";
 import { writeContentContractArtifact } from "../src/build-artifact.js";
-import { mergeKindSchemas } from "../src/content-merge.js";
+import { mergeKindSchemas, withoutPathHashes } from "../src/content-merge.js";
 import { opaqueContentPayload, missingKindCoverage, formatVersionConst, firstMissingManifestEntryField } from "../src/content-gates.js";
 import type { AuthoredDocumentRow, ContentGenerationInput } from "../src/types.js";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
@@ -424,5 +424,45 @@ describe("engine version gate — the content artifact cannot claim a version th
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("the content generator is deterministic", () => {
+  it(
+    "two runs over the same engine produce byte-identical content contracts",
+    async () => {
+      const first = await generateContent(baseInput());
+      const second = await generateContent(baseInput());
+      expect(first.ok && second.ok).toBe(true);
+      expect(JSON.stringify(second)).toBe(JSON.stringify(first));
+    },
+    120_000,
+  );
+
+  it("drops the path hash from an anonymous type's name and keeps its source positions", () => {
+    expect(withoutPathHashes("Extract<B,structure-827271351-212-238-827271351-182-239>")).toBe(
+      "Extract<B,structure-212-238-182-239>",
+    );
+    expect(withoutPathHashes("Extract<B,structure-1273033725-212-238-1273033725-182-239>")).toBe(
+      "Extract<B,structure-212-238-182-239>",
+    );
+    expect(withoutPathHashes("structure-1-2")).toBe("structure-1-2");
+    expect(withoutPathHashes("ComparisonOperator")).toBe("ComparisonOperator");
+  });
+
+  it("refuses two definitions that would collapse into one name", () => {
+    const perKind = [
+      {
+        kindId: "story-graph",
+        closed: {
+          $ref: "#/definitions/A",
+          definitions: {
+            "X<structure-111-1-2>": { type: "string" },
+            "X<structure-222-1-2>": { type: "number" },
+          },
+        },
+      },
+    ];
+    expect(() => mergeKindSchemas(perKind as never)).toThrow(/both rename to/);
   });
 });
