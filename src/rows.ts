@@ -114,8 +114,13 @@ export const AUTHORED_ROWS: readonly AuthoredRow[] = [
     storeMethod: method("createSession"),
     mcpTool: tool("start_game"),
     // `start_game`'s args are `{ campaignId, seed?, profileId? }` — narrower than the engine's own
-    // `CreateSessionConfig`, which also carries `audience` (`mcp-tool-contract.md`).
-    narrowings: [{ side: "request", field: "audience" }],
+    // `CreateSessionConfig`, which also carries `audience` and `kindProfileData`
+    // (`mcp-tool-contract.md`). The engine's own `mcp/tools.json` closes `start_game` to the same
+    // three keys; `tests/mcp-parity.test.ts` holds the two to one verdict per case.
+    narrowings: [
+      { side: "request", field: "audience" },
+      { side: "request", field: "kindProfileData" },
+    ],
     reachableErrors: [code("unknown_campaign"), code("unknown_kind"), code("concurrent_modification")],
   },
   {

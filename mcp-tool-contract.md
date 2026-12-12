@@ -40,10 +40,19 @@ whatever the kind. Returns and args are the platform types above; no schema is
 AI-specific. An agent that can call these tools plays the identical game a browser does.
 
 `start_game`'s args are exactly `{ campaignId, seed?, profileId? }` — deliberately
-narrower than the engine's own `CreateSessionConfig`, which also carries `audience`. An
-MCP caller choosing `audience: "ai"` would widen its own projection through every later
-`get_state` call, breaking the rule below. `McpTools` enforces this by never accepting
-the field at all, not by trusting a caller to omit it.
+narrower than the engine's own `CreateSessionConfig`, which also carries `audience` and
+`kindProfileData`. An MCP caller choosing `audience: "ai"` would widen its own projection
+through every later `get_state` call, breaking the rule below. `McpTools` enforces this by
+never accepting either field at all, not by trusting a caller to omit it, and the
+`create-session` row narrows both out of the request schema (`src/rows.ts`).
+
+Since `0.19.0` the engine ships its own input schemas for these thirteen tools, as
+`@the-running-dev/game-engine/mcp/tools.json`. This repository keeps its root-`$ref` request
+schemas, which Platform's `createSession` binding depends on, so the two are held together by a
+test rather than a shared file: `tests/mcp-parity.test.ts` runs one authored corpus — missing,
+extra and wrong-typed fields, optional fields, action `params`, explicit profile ids including
+`""`, and `start_game`'s exact keys — through both, and each case must get the same verdict
+from each.
 
 `preview_action` was the tenth operation, added to this table by G1's S2. The last three —
 `list_saves`, `branch_session`, `delete_save` — are the engine's 04 §7.4 session lifecycle
