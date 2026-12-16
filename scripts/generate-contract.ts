@@ -8,8 +8,8 @@ import { writeContractArtifact } from "../src/build-artifact.js";
 import { AUTHORED_ROWS, STATUS_MAPPING_ENTRIES } from "../src/rows.js";
 import type { GenerationInput } from "../src/types.js";
 
-const CONTRACT_VERSION = "0.19.0";
-const ENGINE_VERSION = "0.19.4";
+const CONTRACT_VERSION = "0.20.0";
+const ENGINE_VERSION = "0.19.5";
 const WIRE_VERSION = "v1";
 
 const input: GenerationInput = {
