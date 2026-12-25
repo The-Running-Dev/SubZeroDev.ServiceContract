@@ -22,15 +22,15 @@ is a promise this ecosystem has broken twice — the plugin contract sat in a st
 extracted, and `SubZeroDev.Platform` held two incompatible definitions of itself because neither
 had a home forcing the question.
 
-The first boundary — the Game Engine's session surface, thirteen `SessionStore` operations
+The first boundary — the Game Engine's session surface, fourteen `SessionStore` operations
 (`SubZeroDev.Platform`'s G1 effort, slice S2, regenerated against the engine's W98 and W99) — now
 lives here: [`src/rows.ts`](src/rows.ts) is the authored table,
 [`src/generate.ts`](src/generate.ts) is the generator, and
 [`mcp-tool-contract.md`](mcp-tool-contract.md) is the tool table, moved from
 `SubZeroDev.Platform`'s `docs/docs/`.
 
-The count is thirteen rather than the ten S2 cut because the engine grew: W99 added the three
-session lifecycle operations (`listSaves`, `branchSession`, `deleteSave`) and W98 made
+The count is fourteen rather than the ten S2 cut because the engine grew: W99 added the three
+session lifecycle operations (`listSaves`, `branchSession`, `deleteSave`), `0.20.0` added `deleteSession`, and W98 made
 `listCampaigns` asynchronous and session-free. Neither number is stated here and maintained by
 hand — the arity gate compares the row set against the engine's own `SessionStore` declaration on
 every build, so a missing row or an extra one fails generation rather than shipping a contract
@@ -108,9 +108,9 @@ just rewritten. The installed package exports the same files at
   to npm — S2's publish gate is proven against a local, ephemeral registry instead
   (`tests/publish.test.ts`). Publishing for real is a follow-up once #81 closes.
 - **No GitHub Packages access to the pinned engine.** The generator resolves
-  `@the-running-dev/game-engine@0.19.6` from a vendored tarball (`vendor/`) rather than
+  `@the-running-dev/game-engine@0.20.0` from a vendored tarball (`vendor/`) rather than
   `npm.pkg.github.com`, which needs a token this repository's CI does not yet have configured.
-  The tarball is the engine's `0.19.6` release candidate, vendored before publication because the
+  The tarball is the engine's `0.20.0` release candidate, vendored before publication because the
   engine's release workflow checks this repository against that exact archive before it publishes:
   `npm pack` output from `SubZeroDev.GameEngine` at commit `0716ae7`, with the sha256 its
   validation run recorded. See `vendor/README.md`.

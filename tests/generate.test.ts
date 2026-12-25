@@ -173,7 +173,7 @@ describe("S2.4 — closed-schema and envelope gates (unit level — generate()'s
     expect(reachesEnvelope(schema)).toBe(true);
   });
 
-  it("reachesEnvelope is false for the real generated schemas (none of the thirteen rows reaches GameState)", async () => {
+  it("reachesEnvelope is false for the real generated schemas (none of the fourteen rows reaches GameState)", async () => {
     const result = await generate(baseInput());
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -371,26 +371,27 @@ describe("Platform G2 S2.1/S2.2 — the widened status mapping (concurrent_modif
   });
 });
 
-describe("W98/W99 — the thirteen-operation surface the re-vendored engine carries", () => {
+describe("W98/W99 — the fourteen-operation surface the re-vendored engine carries", () => {
   const LIFECYCLE = [
     { operation: "list-saves", storeMethod: "listSaves", mcpTool: "list_saves" },
     { operation: "branch-session", storeMethod: "branchSession", mcpTool: "branch_session" },
     { operation: "delete-save", storeMethod: "deleteSave", mcpTool: "delete_save" },
+    { operation: "delete-session", storeMethod: "deleteSession", mcpTool: "delete_session" },
   ] as const;
 
-  it("emits thirteen operations — the engine's own 09-clients.md §4 count, not a number this suite chose", async () => {
+  it("emits fourteen operations — the engine's own 09-clients.md §4 count, not a number this suite chose", async () => {
     const engine = resolveEngine(process.cwd());
     // Both halves matter. `engine.methods.length` is the count the arity gate actually enforces,
     // and the literal is what makes this test fail loudly if the engine ever shrinks back —
     // an arity gate compared only against itself can never notice a regression.
-    expect(engine.methods.length).toBe(13);
+    expect(engine.methods.length).toBe(14);
     const result = await generate(baseInput());
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.value.operations.length).toBe(13);
+    expect(result.value.operations.length).toBe(14);
   });
 
-  it("carries a row for each of W99's three lifecycle operations, under its engine-declared MCP tool name", async () => {
+  it("carries a row for each lifecycle operation, under its engine-declared MCP tool name", async () => {
     const result = await generate(baseInput());
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -428,6 +429,7 @@ describe("W98/W99 — the thirteen-operation surface the re-vendored engine carr
     expect(requestProperties("list-saves")).toEqual(["profileId"]);
     expect(requestProperties("branch-session")).toEqual(["atActionCount", "sessionId"]);
     expect(requestProperties("delete-save")).toEqual(["expectedSavedAt", "profileId", "saveId"]);
+    expect(requestProperties("delete-session")).toEqual(["profileId", "sessionId"]);
   });
 
   it("W98 — list-campaigns projects the async, session-free signature: an optional profileId in, a CampaignCatalog out", async () => {
@@ -497,7 +499,7 @@ describe("W98/W99 — the thirteen-operation surface the re-vendored engine carr
     expect(raisers).toEqual(["branch-session"]);
   });
 
-  it("storage_failure is reachable on exactly the two lifecycle operations §7.4 gives it to", async () => {
+  it("storage_failure is reachable on exactly the three lifecycle operations §7.4 gives it to", async () => {
     const result = await generate(baseInput());
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -505,7 +507,7 @@ describe("W98/W99 — the thirteen-operation surface the re-vendored engine carr
       .filter((r) => (r.reachableErrors as string[]).includes("storage_failure"))
       .map((r) => r.operation as string)
       .sort();
-    expect(raisers).toEqual(["delete-save", "list-saves"]);
+    expect(raisers).toEqual(["delete-save", "delete-session", "list-saves"]);
   });
 
   it("every reachable error a row names is a code the status mapping covers", async () => {

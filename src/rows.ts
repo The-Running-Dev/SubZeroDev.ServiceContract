@@ -1,11 +1,11 @@
 /**
- * The authored row set for the pinned engine (`@the-running-dev/game-engine@0.19.6`, thirteen
+ * The authored row set for the pinned engine (`@the-running-dev/game-engine@0.20.0`, fourteen
  * `SessionStore` operations — the engine's own `09-clients.md` §4 "API Coverage Checklist").
  * `operation` and `mcpTool` are authored, not derived: nothing in `SessionStore`'s declaration
  * says `submitAction` is `choose`, and the naming here matches the table proven in
  * `mcp-tool-contract.md`, which the engine's own `McpTools` interface implements one-to-one.
  *
- * `operation` is `storeMethod` in kebab-case, uniformly — this holds for all thirteen rows,
+ * `operation` is `storeMethod` in kebab-case, uniformly — this holds for all fourteen rows,
  * including the three whose `mcpTool` is a deliberate rename (`start_game`, `continue_game`,
  * `choose`), because the wire-facing operation id and the MCP tool name are independent
  * authored columns.
@@ -18,14 +18,17 @@
  * fails the build, which is the arrangement the engine's `20-contract.md` §7.4 cites when it
  * states a count of thirteen and expects to be believed.
  *
+ * **The fourteenth row**, `delete-session`, is the engine's `deleteSession` (20-contract.md §7.4,
+ * added at `0.20.0`); its tool name mirrors the engine's own `delete_session`.
+ *
  * `reachableErrors` records which of the engine's `SessionStoreErrorCode`s a row's handler can
  * throw. For the ten pre-W99 rows this was reasoned from each method's role; for the three new
  * ones it is read straight off `20-contract.md` §7.4's own "Error semantics" table, which names
  * the raiser, the code, and the condition for each.
  *
  * `storage_failure` is no longer the unreachable-everywhere code it was in G1. §7.4 makes it
- * reachable on exactly the two lifecycle operations whose whole body is an adapter call —
- * `listSaves` and `deleteSave` — and it stays unlisted on every other row, where the engine
+ * reachable on exactly the three lifecycle operations whose whole body is an adapter call —
+ * `listSaves`, `deleteSave` and `deleteSession` — and it stays unlisted on every other row, where the engine
  * still has no path that raises it.
  *
  * `concurrent_modification` is listed on the three operations that persist a session record
@@ -39,7 +42,7 @@
  * belongs to `branchSession` alone.
  *
  * `history_not_replayable` — the eleventh, added by the engine at `0.16.0` (its S170) — is
- * `branchSession`'s too, among the thirteen operations here: the engine's §7.4 table raises it
+ * `branchSession`'s too, among the fourteen operations here: the engine's §7.4 table raises it
  * when an entry in the retained prefix is one the kind now refuses. Its other raiser,
  * `captureSession`, is not a `SessionStore` operation and has no row. So two codes are now raised
  * by exactly one operation, and it is the same one.
@@ -172,6 +175,18 @@ export const AUTHORED_ROWS: readonly AuthoredRow[] = [
     ],
   },
   {
+    operation: op("delete-session"),
+    storeMethod: method("deleteSession"),
+    mcpTool: tool("delete_session"),
+    narrowings: NONE,
+    // §7.4: a wrong-profile delete and a missing session are one code, as for `delete-save`.
+    reachableErrors: [
+      code("unknown_session"),
+      code("concurrent_modification"),
+      code("storage_failure"),
+    ],
+  },
+  {
     operation: op("branch-session"),
     storeMethod: method("branchSession"),
     mcpTool: tool("branch_session"),
@@ -188,7 +203,7 @@ export const AUTHORED_ROWS: readonly AuthoredRow[] = [
 
 /** Every declared `SessionStoreErrorCode` plus every `TransportErrorCode`, and no other entry
  *  (invariant 2). `storage_failure` maps to `503`; W99 is what finally made it reachable, on
- *  `listSaves` and `deleteSave`, so the mapping that was required-but-unexercised in G1 now
+ *  `listSaves`, `deleteSave` and `deleteSession`, so the mapping that was required-but-unexercised in G1 now
  *  carries real traffic.
  *  `concurrent_modification` maps to `409`: it is a write losing to another writer, which the
  *  caller resolves by re-reading and retrying — the same conflict semantics the other three

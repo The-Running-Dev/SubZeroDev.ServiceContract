@@ -2,7 +2,7 @@
  * MCP parity: one verdict per case from two schemas that must agree.
  *
  * The engine ships its own MCP tool descriptors (`@the-running-dev/game-engine/mcp/tools.json`,
- * since `0.19.0`): thirteen inline, object-rooted input schemas. This repository projects its own
+ * since `0.19.0`): fourteen inline, object-rooted input schemas. This repository projects its own
  * request schemas from `SessionStore`'s declarations, root `$ref` and all, because Platform's
  * `createSession` binding depends on that shape. The engine's local MCP server design (decision
  * M6) keeps both and makes parity a test here rather than a shared file — this one.
@@ -97,6 +97,11 @@ const SHAPES: Readonly<Record<string, ToolShape>> = {
     required: { profileId: "p-1", saveId: "save-1", expectedSavedAt: "2026-12-12T00:00:00.000Z" },
     optional: {},
     wrongTypes: { profileId: 1, saveId: true, expectedSavedAt: 1765497600000 },
+  },
+  delete_session: {
+    required: { sessionId: "s-1" },
+    optional: { profileId: "p-1" },
+    wrongTypes: { sessionId: 1, profileId: 1 },
   },
 };
 
@@ -226,9 +231,9 @@ describe("MCP parity — this repository's request schemas and the engine's tool
     }
   });
 
-  it("covers the same thirteen tools on both sides, and the corpus covers every one", () => {
+  it("covers the same fourteen tools on both sides, and the corpus covers every one", () => {
     const rowTools = AUTHORED_ROWS.map((r) => r.mcpTool as string).sort();
-    expect(rowTools).toHaveLength(13);
+    expect(rowTools).toHaveLength(14);
     expect([...descriptorNames].sort()).toEqual(rowTools);
     expect(Object.keys(SHAPES).sort()).toEqual(rowTools);
     for (const tool of rowTools) {
@@ -240,7 +245,7 @@ describe("MCP parity — this repository's request schemas and the engine's tool
   it("states its counts: every case is one of the accepted or the refused", () => {
     const accepted = CORPUS.filter((c) => c.expected === "accept").length;
     const refused = CORPUS.filter((c) => c.expected === "reject").length;
-    console.log(`MCP parity corpus: ${CORPUS.length} cases over 13 tools, ${accepted} accepted, ${refused} refused`);
+    console.log(`MCP parity corpus: ${CORPUS.length} cases over 14 tools, ${accepted} accepted, ${refused} refused`);
     expect(accepted + refused).toBe(CORPUS.length);
     expect(accepted).toBeGreaterThan(0);
     expect(refused).toBeGreaterThan(0);

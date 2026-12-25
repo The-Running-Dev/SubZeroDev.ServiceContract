@@ -34,6 +34,7 @@ AI-specific game path.
 | `list_saves` | `{ profileId }` | `SaveSummary[]` — this profile's saves and no other's, `savedAt` descending then `saveId` ascending |
 | `branch_session` | `{ sessionId, atActionCount }` | `{ sessionId, scene: Scene }` — a new session that replays byte-identically through the fork point; the source is untouched |
 | `delete_save` | `{ profileId, saveId, expectedSavedAt }` | nothing — removes exactly the addressed record, and refuses a stale `expectedSavedAt` |
+| `delete_session` | `{ sessionId, profileId? }` | nothing — removes exactly the addressed session; its saves and branches are kept |
 
 `choose` is `submitAction` — "choose" is the MCP-facing name for submitting an action,
 whatever the kind. Returns and args are the platform types above; no schema is
@@ -46,7 +47,7 @@ through every later `get_state` call, breaking the rule below. `McpTools` enforc
 never accepting either field at all, not by trusting a caller to omit it, and the
 `create-session` row narrows both out of the request schema (`src/rows.ts`).
 
-Since `0.19.0` the engine ships its own input schemas for these thirteen tools, as
+Since `0.19.0` the engine ships its own input schemas for these fourteen tools, as
 `@the-running-dev/game-engine/mcp/tools.json`. This repository keeps its root-`$ref` request
 schemas, which Platform's `createSession` binding depends on, so the two are held together by a
 test rather than a shared file: `tests/mcp-parity.test.ts` runs one authored corpus — missing,
@@ -56,18 +57,18 @@ from each.
 
 `preview_action` was the tenth operation, added to this table by G1's S2. The last three —
 `list_saves`, `branch_session`, `delete_save` — are the engine's 04 §7.4 session lifecycle
-operations (W99), and `list_campaigns`'s args and return type are W98's (04 §7.3): it takes an
+operations (W99). `delete_session` joined them at `0.20.0`, and `list_campaigns`'s args and return type are W98's (04 §7.3): it takes an
 optional `profileId` and is asynchronous, where it used to take nothing and return a bare
-`CampaignSummary[]` synchronously. The engine pins thirteen `SessionStore` operations at
-`0.19.0` (unchanged since `0.10.0`), and this table's row set is authored against that exact set (`src/rows.ts`).
+`CampaignSummary[]` synchronously. The engine pins fourteen `SessionStore` operations at
+`0.20.0`, and this table's row set is authored against that exact set (`src/rows.ts`).
 
 **No name in this table is invented here.** The engine's own `McpTools` interface
 ([`src/engine/src/mcp/server.ts`](https://github.com/The-Running-Dev/SubZeroDev.GameEngine/blob/main/src/engine/src/mcp/server.ts))
-declares all thirteen with these argument shapes; this document mirrors what exists rather than
+declares all fourteen with these argument shapes; this document mirrors what exists rather than
 choosing it, and the arity gate in `src/generate.ts` is what keeps the mirror from falling behind
 — a `SessionStore` method with no row fails the build.
 
-**`delete_save` is the one tool that returns nothing.** `SessionStore.deleteSave` is
+**`delete_save` and `delete_session` are the tools that return nothing.** Both methods are
 `Promise<void>`, so the projected response schema is `{"type": "null"}` — that is the projection
 of `void`, not an authored choice, and `null` is the wire spelling of it. A caller reads the
 absence of an error, not a value.
