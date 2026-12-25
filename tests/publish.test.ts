@@ -68,8 +68,8 @@ describe("S2.9 — publish path against a local registry", () => {
           loadPublishedContentContract: () => { documents: unknown[]; formatVersion: number };
         };
         const contract = mod.loadPublishedContract();
-        expect(contract.operations.length).toBe(13);
-        expect(contract.engineVersion).toBe("0.19.6");
+        expect(contract.operations.length).toBe(14);
+        expect(contract.engineVersion).toBe("0.20.0");
 
         // Both artifacts ship in the same package, from the same publish -- a consumer that
         // only ever asked for the RPC contract should not silently also get a stale or
