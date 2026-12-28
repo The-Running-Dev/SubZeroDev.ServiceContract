@@ -252,6 +252,101 @@ describe("S? — generateContent produces a ContentContractPackage from the real
     30_000,
   );
 
+  it(
+    "projects engine 0.22's simulation week rules: absent, set, and misspelled or misvalued",
+    async () => {
+      const result = await generateContent(baseInput());
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      const ajv = new Ajv2020({ strict: false });
+      const validateCampaign = ajv.compile(
+        result.value.schemas.find((s) => (s.$id as string).endsWith("/campaign.json")),
+      );
+
+      const item = {
+        id: "rice",
+        nameKey: "x.rice",
+        descriptionKey: "x.rice",
+        category: "food",
+        purchasePriceCents: 500,
+        baseResaleValueCents: 0,
+        effects: [],
+        stacking: "stack",
+        requirements: [],
+        tags: [],
+      };
+      const lists = [
+        "jobs", "courses", "housing", "events", "npcs", "goals", "scenarios", "difficulties", "opportunities",
+        "achievements", "headlines", "employers", "locations", "backgrounds", "traits", "skills", "projects", "businesses",
+      ];
+      const content = {
+        ...Object.fromEntries(lists.map((list) => [list, []])),
+        items: [item],
+        descriptionKey: "x.desc",
+        scenarioId: "city",
+        goalFailurePrecedence: "goals_win",
+        sceneTemplateKey: "x.scene",
+        actionLabelKeys: { planAdd: "x.add", planRemove: "x.remove", planClear: "x.clear", endWeek: "x.end" },
+      };
+      const document = (patch: Record<string, unknown>, body: Record<string, unknown> = {}) => ({
+        formatVersion: 2,
+        catalog: { title: "T", description: "D", duration: "1h", contentNotice: "N", featured: false },
+        campaign: {
+          id: "x",
+          kindId: "simulation",
+          version: "0.2.0",
+          titleKey: "x.title",
+          content: { ...content, ...patch },
+          ...body,
+        },
+        strings: { "x.title": "X" },
+      });
+      const drop = (domain: string) => ({
+        migration: { fromVersion: "0.1.0", steps: [{ op: "remove", domain, ids: ["wealth"] }] },
+      });
+
+      const accepted = [
+        // A document written before the week rules existed is still valid.
+        document({}),
+        document({
+          corrections: "apply",
+          minimumFreeTimeUnits: 8,
+          employmentRules: { commitsTime: true, payRequiresAttendance: true, allowJobChange: true, enforceTermination: true },
+          needThresholds: [{ need: "energy", atOrBelow: 20, committedTimeUnits: 4, needDeltas: { health: -2 } }],
+          eventEffects: "once",
+          rentShortfall: "arrears",
+          checks: "roll",
+          rewards: "all",
+          planValidation: "strict",
+          housingEffects: "weekly",
+          debtInterestBasisPointsPerWeek: 100,
+          traitEffects: "apply",
+          locationGatedActions: ["eat", "rest"],
+          items: [{ ...item, consumable: { group: "food", needDeltas: { energy: 5 } } }],
+        }),
+        document({}, drop("goal")),
+      ];
+      expect(accepted.map((candidate) => validateCampaign(candidate))).toEqual([true, true, true]);
+
+      // Each refusal is a shape the engine's own types rule out.
+      const refused = [
+        document({ corrections: true }),
+        document({ correction: "apply" }),
+        document({ minimumFreeTimeUnits: "8" }),
+        document({ employmentRules: { commitTime: true } }),
+        document({ needThresholds: [{ atOrBelow: 20 }] }),
+        document({ rentShortfall: "ignore" }),
+        document({ rewards: "some" }),
+        document({ planValidation: "loose" }),
+        document({ locationGatedActions: ["sleep"] }),
+        document({ items: [{ ...item, consumable: { group: "food" } }] }),
+        document({}, drop("npc")),
+      ];
+      expect(refused.map((candidate) => validateCampaign(candidate))).toEqual(refused.map(() => false));
+    },
+    30_000,
+  );
+
   it("writes content-contract.json and nothing on failure (mirrors S2.2 for the RPC contract)", async () => {
     const dir = mkdtempSync(join(tmpdir(), "content-contract-artifact-"));
     try {
