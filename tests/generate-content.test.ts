@@ -275,6 +275,41 @@ describe("S? — generateContent produces a ContentContractPackage from the real
         requirements: [],
         tags: [],
       };
+      const raises = { waitWeeks: 8, ceilingBasisPoints: 1500, charismaPercent: 50, performancePercent: 50 };
+      const job = (patch: Record<string, unknown> = {}) => ({
+        id: "clerk",
+        titleKey: "x.clerk",
+        descriptionKey: "x.clerk",
+        employerId: "shop",
+        careerPathId: "office",
+        tier: "entry",
+        schedule: { weeklyTimeCost: 6, flexibility: 50 },
+        compensation: { baseWeeklyPayCents: 20_000 },
+        requirements: [],
+        performance: {
+          factors: [
+            { source: "attendance", key: "attendanceRatio", weight: 4 },
+            { source: "need", key: "stress", weight: -1 },
+          ],
+          weeklyDriftToward: 50,
+          minimumAcceptable: 30,
+          warningsBeforeTermination: 2,
+        },
+        promotionPaths: [],
+        terminationRules: [{
+          code: "attendance_too_low",
+          condition: { field: "player.career.currentEmployment.attendanceRatio", operator: "less_than", value: 60 },
+          warningsBeforeTermination: 1,
+          messageKey: "x.fired",
+          warningMessageKey: "x.warned",
+        }],
+        contested: false,
+        tags: [],
+        ...patch,
+      });
+      const bank = (action: string) => ({
+        id: "bank", nameKey: "x.bank", descriptionKey: "x.bank", connections: [], travelTimeUnits: 1, actionTypes: ["deposit_savings", action],
+      });
       const lists = [
         "jobs", "courses", "housing", "events", "npcs", "goals", "scenarios", "difficulties", "opportunities",
         "achievements", "headlines", "employers", "locations", "backgrounds", "traits", "skills", "projects", "businesses",
@@ -321,11 +356,21 @@ describe("S? — generateContent produces a ContentContractPackage from the real
           housingEffects: "weekly",
           debtInterestBasisPointsPerWeek: 100,
           borrowing: { payWeeks: 4, percentOfPay: 50, baseCents: 0 },
+          raises,
+          performanceRules: "factors",
+          rivalRules: "full",
+          difficultyId: "hard",
+          locationUnlocks: "enforced",
+          jobs: [job()],
+          locations: [bank("withdraw_savings")],
+          actionTimeCosts: { withdraw_savings: 1 },
           traitEffects: "apply",
           locationGatedActions: ["eat", "rest"],
           items: [{ ...item, consumable: { group: "food", needDeltas: { energy: 5 } } }],
         }),
         document({ borrowing: { payWeeks: 4, percentOfPay: 50 } }),
+        // A job's new members are optional.
+        document({ jobs: [job({ performance: { factors: [], weeklyDriftToward: 50, minimumAcceptable: 30 }, terminationRules: [] })] }),
         document({}, drop("goal")),
       ];
       expect(accepted.map((candidate) => validateCampaign(candidate))).toEqual(accepted.map(() => true));
@@ -344,6 +389,14 @@ describe("S? — generateContent produces a ContentContractPackage from the real
         document({ borrowing: { payWeeks: 4 } }),
         document({ borrowing: { payWeeks: 4, percentOfPay: "50" } }),
         document({ borrowing: { payWeeks: 4, percentOfPay: 50, maxCents: 1 } }),
+        document({ raises: { ...raises, waitWeeks: "8" } }),
+        document({ raises: { waitWeeks: 8 } }),
+        document({ raises: { ...raises, maxRaises: 1 } }),
+        document({ performanceRules: true }),
+        document({ rivalRules: "some" }),
+        document({ locationUnlocks: true }),
+        document({ jobs: [job({ performance: { ...job().performance, factors: [{ source: "mood", key: "x", weight: 1 }] } })] }),
+        document({ locations: [bank("withdraw_saving")] }),
         document({ locationGatedActions: ["sleep"] }),
         document({ items: [{ ...item, consumable: { group: "food" } }] }),
         document({}, drop("npc")),
