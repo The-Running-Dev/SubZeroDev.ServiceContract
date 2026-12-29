@@ -1,6 +1,6 @@
 {
   "name": "@subzerodev/service-contract",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "type": "module",
   "description": "The projected wire contract between SubZeroDev products that run as separate processes.",
   "repository": {
@@ -35,7 +35,7 @@
     "schemas": "tsx scripts/write-content-schemas.ts"
   },
   "devDependencies": {
-    "@the-running-dev/game-engine": "file:./vendor/the-running-dev-game-engine-0.22.0-dev.9218faa.tgz",
+    "@the-running-dev/game-engine": "file:./vendor/the-running-dev-game-engine-0.22.0-dev.a4a503b.tgz",
     "@types/node": "^22.9.0",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",

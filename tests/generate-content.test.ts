@@ -320,13 +320,15 @@ describe("S? — generateContent produces a ContentContractPackage from the real
           planValidation: "strict",
           housingEffects: "weekly",
           debtInterestBasisPointsPerWeek: 100,
+          borrowing: { payWeeks: 4, percentOfPay: 50, baseCents: 0 },
           traitEffects: "apply",
           locationGatedActions: ["eat", "rest"],
           items: [{ ...item, consumable: { group: "food", needDeltas: { energy: 5 } } }],
         }),
+        document({ borrowing: { payWeeks: 4, percentOfPay: 50 } }),
         document({}, drop("goal")),
       ];
-      expect(accepted.map((candidate) => validateCampaign(candidate))).toEqual([true, true, true]);
+      expect(accepted.map((candidate) => validateCampaign(candidate))).toEqual(accepted.map(() => true));
 
       // Each refusal is a shape the engine's own types rule out.
       const refused = [
@@ -338,6 +340,10 @@ describe("S? — generateContent produces a ContentContractPackage from the real
         document({ rentShortfall: "ignore" }),
         document({ rewards: "some" }),
         document({ planValidation: "loose" }),
+        document({ borrowing: 500 }),
+        document({ borrowing: { payWeeks: 4 } }),
+        document({ borrowing: { payWeeks: 4, percentOfPay: "50" } }),
+        document({ borrowing: { payWeeks: 4, percentOfPay: 50, maxCents: 1 } }),
         document({ locationGatedActions: ["sleep"] }),
         document({ items: [{ ...item, consumable: { group: "food" } }] }),
         document({}, drop("npc")),
