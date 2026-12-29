@@ -108,9 +108,9 @@ just rewritten. The installed package exports the same files at
   to npm — S2's publish gate is proven against a local, ephemeral registry instead
   (`tests/publish.test.ts`). Publishing for real is a follow-up once #81 closes.
 - **No GitHub Packages access to the pinned engine.** The generator resolves
-  `@the-running-dev/game-engine@0.22.0-dev.9218faa` from a vendored tarball (`vendor/`) rather than
+  `@the-running-dev/game-engine@0.22.0-dev.e34e26a` from a vendored tarball (`vendor/`) rather than
   `npm.pkg.github.com`, which needs a token this repository's CI does not yet have configured.
-  The tarball is an unreleased build of `SubZeroDev.GameEngine` at commit `9218faa`, so that its
+  The tarball is an unreleased build of `SubZeroDev.GameEngine` at commit `e34e26a`, so that its
   new campaign fields can be reviewed here before the engine cuts a release. It is replaced by the
   `0.22.0` release candidate before that release. See `vendor/README.md`.
 - **`SubZeroDev.GameEngine`'s own `09-clients.md`** still links the old `SubZeroDev.Platform`
