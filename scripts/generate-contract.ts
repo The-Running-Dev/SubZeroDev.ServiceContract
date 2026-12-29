@@ -9,7 +9,7 @@ import { AUTHORED_ROWS, STATUS_MAPPING_ENTRIES } from "../src/rows.js";
 import type { GenerationInput } from "../src/types.js";
 
 const CONTRACT_VERSION = "0.25.0";
-const ENGINE_VERSION = "0.22.0-dev.a4a503b";
+const ENGINE_VERSION = "0.22.0-dev.e34e26a";
 const WIRE_VERSION = "v1";
 
 const input: GenerationInput = {
